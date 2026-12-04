@@ -14,7 +14,11 @@ const PORT = 3000;
 // Store active downloads progress
 const activeDownloads = {};
 
-app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 
 app.get("/api/test", (req, res) => {
     res.json({

@@ -1,0 +1,107 @@
+DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lists and Navigation Links</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    /* Horizontal navigation menu */
+    nav ul {
+      list-style: none;
+      margin: 0 0 20px;
+      padding: 0;
+      display: flex;
+      gap: 20px;
+      background: #f0f0f0;
+      padding: 12px 16px;
+      border-radius: 6px;
+    }
+    nav a {
+      text-decoration: none;
+      color: #1a4f8b;
+      font-weight: bold;
+    }
+    nav a:hover { text-decoration: underline; }
+
+    section { margin-bottom: 30px; }
+    h2 { border-bottom: 2px solid #ccc; padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation links -->
+  <nav>
+    <ul>
+      <li><a href="#unordered">Unordered List</a></li>
+      <li><a href="#ordered">Ordered List</a></li>
+      <li><a href="#description">Description List</a></li>
+      <li><a href="#nested">Nested List</a></li>
+      <li><a href="https://developer.mozilla.org" target="_blank" rel="noopener">MDN (external)</a></li>
+    </ul>
+  </nav>
+
+  <h1>Lists and Navigation Links</h1>
+
+  <!-- Unordered list -->
+  <section id="unordered">
+    <h2>Unordered List</h2>
+    <ul>
+      <li>Strengths</li>
+      <li>Weaknesses</li>
+      <li>Opportunities</li>
+      <li>Challenges</li>
+    </ul>
+  </section>
+
+  <!-- Ordered list -->
+  <section id="ordered">
+    <h2>Ordered List</h2>
+    <ol>
+      <li>Plan</li>
+      <li>Build</li>
+      <li>Present</li>
+    </ol>
+  </section>
+
+  <!-- Description list -->
+  <section id="description">
+    <h2>Description List</h2>
+    <dl>
+      <dt>HTML</dt>
+      <dd>The structure of a web page</dd>
+      <dt>CSS</dt>
+      <dd>The styling of a web page</dd>
+    </dl>
+  </section>
+
+  <!-- Nested list -->
+  <section id="nested">
+    <h2>Nested List</h2>
+    <ul>
+      <li>Strengths
+        <ul>
+          <li>Teamwork</li>
+          <li>Quick learner</li>
+        </ul>
+      </li>
+      <li>Weaknesses
+        <ul>
+          <li>Procrastination</li>
+          <li>Overthinking</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <p><a href="#unordered">Back to top of lists</a></p>
+
+</body>
+</html>
