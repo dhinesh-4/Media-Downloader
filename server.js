@@ -9,15 +9,37 @@ const fs = require("fs");
 const { randomUUID } = require("crypto");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const PUBLIC_DIR = path.join(__dirname, "Public");
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "*";
+
+// Resolve local Windows binaries if present, otherwise use system PATH (Linux/Docker)
+function resolveBinary(winFilename, unixCommand) {
+    const localPath = path.join(__dirname, winFilename);
+    return fs.existsSync(localPath) ? localPath : unixCommand;
+}
+
+const YTDLP_BIN = resolveBinary("yt-dlp.exe", "yt-dlp");
+const FFMPEG_BIN = resolveBinary("ffmpeg.exe", "ffmpeg");
 
 // Store active downloads progress
 const activeDownloads = {};
 
-app.use(express.static(path.join(__dirname, "public")));
+// Enable CORS for Vercel-hosted frontend
+app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(204);
+    }
+    next();
+});
+
+app.use(express.static(PUBLIC_DIR));
 
 app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "public", "index.html"));
+    res.sendFile(path.join(PUBLIC_DIR, "index.html"));
 });
 
 app.get("/api/test", (req, res) => {
@@ -60,8 +82,7 @@ app.get("/api/extract", async (req, res) => {
     try {
         // TIER 1: Advanced Extraction (YouTube, Twitter, Vimeo, etc.)
         try {
-            const ytdlpPath = path.join(__dirname, "yt-dlp.exe");
-            const { stdout } = await execFileAsync(ytdlpPath, [
+            const { stdout } = await execFileAsync(YTDLP_BIN, [
                 "--dump-json",
                 "--no-warnings",
                 "--no-call-home",
@@ -235,17 +256,18 @@ app.post("/api/start-download", async (req, res) => {
     // Respond immediately with the taskId
     res.json({ success: true, taskId });
 
-    const ytdlpPath = path.join(__dirname, "yt-dlp.exe");
-    const ffmpegPath = path.join(__dirname, "ffmpeg.exe");
-
-    const dlProcess = spawn(ytdlpPath, [
+    const ytdlpArgs = [
         "-f", `${formatId}+bestaudio`,
         "--merge-output-format", "mp4",
-        "--ffmpeg-location", ffmpegPath,
         "-o", outputPath,
         "--no-playlist",
         pageUrl
-    ]);
+    ];
+    if (FFMPEG_BIN !== "ffmpeg") {
+        ytdlpArgs.splice(4, 0, "--ffmpeg-location", FFMPEG_BIN);
+    }
+
+    const dlProcess = spawn(YTDLP_BIN, ytdlpArgs);
 
     activeDownloads[taskId].process = dlProcess;
 

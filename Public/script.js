@@ -1,3 +1,5 @@
+const API_BASE = ((window.MEDIA_GRAB_CONFIG && window.MEDIA_GRAB_CONFIG.API_BASE_URL) || "").replace(/\/+$/, "");
+
 // Paste button – clipboard shortcut
 document.getElementById("pasteBtn").addEventListener("click", async () => {
     try {
@@ -28,7 +30,7 @@ document.getElementById("fetchBtn")
         btn.disabled = true;
 
         try {
-            const response = await fetch(`/api/extract?url=${encodeURIComponent(url)}`);
+            const response = await fetch(`${API_BASE}/api/extract?url=${encodeURIComponent(url)}`);
             const data = await response.json();
 
             if (!response.ok) {
@@ -151,7 +153,7 @@ document.getElementById("fetchBtn")
 
                             const startDownload = async (taskId = null) => {
                                 const q = `?url=${this.dataset.url}&format_id=${this.dataset.format_id}&title=${this.dataset.title}${taskId ? '&taskId=' + taskId : ''}`;
-                                const startRes = await fetch(`/api/start-download${q}`, { method: 'POST' });
+                                const startRes = await fetch(`${API_BASE}/api/start-download${q}`, { method: 'POST' });
                                 const startData = await startRes.json();
                                 if (!startData.success) throw new Error("Failed to start download");
                                 return startData.taskId;
@@ -159,7 +161,7 @@ document.getElementById("fetchBtn")
 
                             pauseBtn.onclick = async () => {
                                 if (!currentTaskId) return;
-                                await fetch(`/api/pause?id=${currentTaskId}`, { method: 'POST' });
+                                await fetch(`${API_BASE}/api/pause?id=${currentTaskId}`, { method: 'POST' });
                                 pauseBtn.style.display = 'none';
                                 resumeBtn.style.display = 'block';
                                 isPaused = true;
@@ -176,7 +178,7 @@ document.getElementById("fetchBtn")
 
                             cancelBtn.onclick = async () => {
                                 if (!currentTaskId) return;
-                                await fetch(`/api/cancel?id=${currentTaskId}`, { method: 'POST' });
+                                await fetch(`${API_BASE}/api/cancel?id=${currentTaskId}`, { method: 'POST' });
                                 clearInterval(interval);
                                 progContainer.style.display = 'none';
                                 pillsContainer.style.display = 'flex';
@@ -193,7 +195,7 @@ document.getElementById("fetchBtn")
                                 interval = setInterval(async () => {
                                     if (isPaused) return;
 
-                                    const progRes = await fetch(`/api/progress?id=${currentTaskId}`);
+                                    const progRes = await fetch(`${API_BASE}/api/progress?id=${currentTaskId}`);
                                     const progData = await progRes.json();
                                     
                                     if (progData.error) {
@@ -219,7 +221,7 @@ document.getElementById("fetchBtn")
                                         setTimeout(() => {
                                             progContainer.style.display = 'none';
                                             pillsContainer.style.display = 'flex';
-                                            window.location.href = `/api/download-file?id=${currentTaskId}`;
+                                            window.location.href = `${API_BASE}/api/download-file?id=${currentTaskId}`;
                                         }, 1000);
                                     } else if (progData.status === "error") {
                                         clearInterval(interval);

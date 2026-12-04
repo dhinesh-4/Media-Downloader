@@ -1,0 +1,6 @@
+node_modules
+downloads
+*.exe
+*.part
+.git
+vercel.json
