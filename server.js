@@ -113,7 +113,6 @@ app.get("/api/extract", async (req, res) => {
                 "--dump-json",
                 "--no-warnings",
                 "--no-check-certificate",
-                "--youtube-skip-dash-manifest",
                 "--no-playlist",
                 ...getCookiesArgs(),
                 pageUrl
