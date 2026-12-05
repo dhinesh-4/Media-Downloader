@@ -31,6 +31,14 @@ document.getElementById("fetchBtn")
 
         try {
             const response = await fetch(`${API_BASE}/api/extract?url=${encodeURIComponent(url)}`);
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                const text = await response.text();
+                if (response.status === 404 && !API_BASE && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+                    throw new Error("Backend API URL is not configured in config.js (API_BASE_URL is empty).");
+                }
+                throw new Error(`Unexpected server response (${response.status}): ${text.slice(0, 120)}`);
+            }
             const data = await response.json();
 
             if (!response.ok) {
