@@ -6,6 +6,7 @@ const util = require("util");
 const execFileAsync = util.promisify(execFile);
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 const { randomUUID } = require("crypto");
 
 const app = express();
@@ -21,6 +22,20 @@ function resolveBinary(winFilename, unixCommand) {
 
 const YTDLP_BIN = resolveBinary("yt-dlp.exe", "yt-dlp");
 const FFMPEG_BIN = resolveBinary("ffmpeg.exe", "ffmpeg");
+
+// Optional cookies from env var (useful when cloud IPs hit bot checks)
+function getCookiesArgs() {
+    const rawCookies = process.env.YTDLP_COOKIES;
+    if (!rawCookies || !rawCookies.trim()) return [];
+    const cookiePath = path.join(os.tmpdir(), "ytdlp-cookies.txt");
+    if (!fs.existsSync(cookiePath)) {
+        const content = rawCookies.includes("\n")
+            ? rawCookies
+            : Buffer.from(rawCookies, "base64").toString("utf8");
+        fs.writeFileSync(cookiePath, content, "utf8");
+    }
+    return ["--cookies", cookiePath];
+}
 
 // Store active downloads progress
 const activeDownloads = {};
@@ -42,10 +57,20 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(PUBLIC_DIR, "index.html"));
 });
 
-app.get("/api/test", (req, res) => {
+app.get("/api/test", async (req, res) => {
+    let ytdlpVersion = null;
+    let ytdlpError = null;
+    try {
+        const { stdout } = await execFileAsync(YTDLP_BIN, ["--version"], { timeout: 5000 });
+        ytdlpVersion = stdout.trim();
+    } catch (e) {
+        ytdlpError = e.message;
+    }
     res.json({
         success: true,
-        message: "Backend is working!"
+        message: "Backend is working!",
+        ytdlpVersion,
+        ytdlpError
     });
 });
 
@@ -79,18 +104,20 @@ app.get("/api/extract", async (req, res) => {
         pageUrl = 'https://' + pageUrl;
     }
 
+    let ytErrorMsg = null;
+
     try {
         // TIER 1: Advanced Extraction (YouTube, Twitter, Vimeo, etc.)
         try {
             const { stdout } = await execFileAsync(YTDLP_BIN, [
                 "--dump-json",
                 "--no-warnings",
-                "--no-call-home",
                 "--no-check-certificate",
                 "--youtube-skip-dash-manifest",
                 "--no-playlist",
+                ...getCookiesArgs(),
                 pageUrl
-            ], { maxBuffer: 50 * 1024 * 1024 }); // 50MB buffer and no playlists
+            ], { maxBuffer: 50 * 1024 * 1024, timeout: 45000 }); // 50MB buffer and no playlists
             
             const videoInfo = JSON.parse(stdout);
 
@@ -182,13 +209,15 @@ app.get("/api/extract", async (req, res) => {
                 });
             }
         } catch (ytError) {
-            console.log("yt-dlp fallback triggered. Reason:", ytError.message);
+            ytErrorMsg = (ytError.stderr || ytError.message || "").trim();
+            console.log("yt-dlp fallback triggered. Reason:", ytErrorMsg);
         }
 
         // TIER 2: Fallback Static HTML Extraction
         const response = await axios.get(pageUrl, {
+            timeout: 15000,
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
             }
         });
 
@@ -217,8 +246,13 @@ app.get("/api/extract", async (req, res) => {
         });
 
     } catch (error) {
+        const fetchMsg = error.response
+            ? `HTTP ${error.response.status}`
+            : error.message;
+        const details = ytErrorMsg || fetchMsg;
+        console.error("Extract failed:", { ytErrorMsg, fetchMsg });
         res.status(500).json({
-            error: "Failed to fetch page"
+            error: details ? `Failed to fetch page: ${details}` : "Failed to fetch page"
         });
     }
 });
@@ -261,6 +295,7 @@ app.post("/api/start-download", async (req, res) => {
         "--merge-output-format", "mp4",
         "-o", outputPath,
         "--no-playlist",
+        ...getCookiesArgs(),
         pageUrl
     ];
     if (FFMPEG_BIN !== "ffmpeg") {
